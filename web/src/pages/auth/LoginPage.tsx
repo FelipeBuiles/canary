@@ -236,7 +236,7 @@ export function LoginPage({ initialMode = "signin" }: LoginPageProps) {
                 ))}
               </div>
 
-              {mode === "signup" && confirmationEmail ? (
+              {confirmationEmail ? (
                 <div className="space-y-5 px-5 py-7 sm:px-7 sm:py-8">
                   <h2 className="font-display text-2xl font-black tracking-tight">{t("Check your email")}</h2>
                   <p role="status" className="bg-chip-gold px-3 py-2 font-body text-sm font-semibold text-ink-black">
