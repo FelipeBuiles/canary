@@ -413,6 +413,27 @@ model_list:
     input_cost_per_token: 2.0e-06
     cache_read_input_token_cost: 1.0e-07
     output_cost_per_token: 1.0e-05
+# Hydrogen's own 429 route (approved 2026-12-06): the same model on Runware's
+# quota. Probed 2026-12-06: JSON mode and json_schema with reasoning_effort low,
+# and one image read, all exact; thinking is reported as reasoning_tokens
+# outside completion_tokens. Runware lists no output limit. Catalog rates
+# (GET /v1/models, 2026-12-06) equal Google's Hydrogen launch rates.
+- model_name: runware-gemini-4-hydrogen
+  litellm_params:
+    model: runware-text/google-gemini-4-hydrogen
+    api_key: os.environ/RUNWARE_API_KEY
+    api_base: https://api.runware.ai/v1/chat/completions
+    allowed_openai_params: *runware_text_params
+  model_info:
+    mode: chat
+    supports_reasoning: true
+    supports_response_schema: true
+    supports_vision: true
+    supports_native_streaming: false
+    max_input_tokens: 1048576
+    input_cost_per_token: 1.5e-06
+    cache_read_input_token_cost: 7.5e-08
+    output_cost_per_token: 7.5e-06
 - model_name: runware-deepseek-v4.1-flash-1017
   litellm_params:
     model: runware-text/deepseek-v4-1-flash-1017

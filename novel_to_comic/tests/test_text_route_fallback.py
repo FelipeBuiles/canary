@@ -1,4 +1,4 @@
-"""Vertex Argon calls move to Runware only after a definite 429; never on unknown outcomes."""
+"""Vertex Carbon and Hydrogen calls move to Runware only after a definite 429; never on unknown outcomes."""
 import asyncio
 import json
 
@@ -137,8 +137,37 @@ def test_a_bound_stage_job_accepts_its_models_fallback(gateway):
         ))
 
 
-def test_only_argon_names_a_rate_limit_route_and_it_shares_argons_tuning():
+HYDROGEN, RUNWARE_HYDROGEN = "gemini-4-hydrogen", "runware-gemini-4-hydrogen"
+
+
+def test_only_carbon_and_hydrogen_name_rate_limit_routes_that_share_their_tuning():
     assert {m.id: m.rate_limit_fallback for m in TEXT_MODEL_BY_ID.values() if m.rate_limit_fallback} == {
         ARGON: RUNWARE,
+        HYDROGEN: RUNWARE_HYDROGEN,
     }
     assert TEXT_MODEL_BY_ID[RUNWARE].tuning == ARGON
+    assert TEXT_MODEL_BY_ID[RUNWARE_HYDROGEN].tuning == TEXT_MODEL_BY_ID[HYDROGEN].tuning == ARGON
+
+
+def test_hydrogen_429_switches_once_to_runware_hydrogen(gateway):
+    gateway["answers"][HYDROGEN] = httpx.Response(429)
+    result = asyncio.run(client.generate_structured_object(
+        config=Config(), model=HYDROGEN, system_prompt="Return JSON.", user_content="Extract the story.",
+        feature="extract.story_bible",
+    ))
+    assert result.value == {"ok": True}
+    assert gateway["sent"] == [HYDROGEN, RUNWARE_HYDROGEN]
+    assert gateway["delays"] == []
+    assert _finalized(gateway["events"]) == [(HYDROGEN, "failed"), (RUNWARE_HYDROGEN, "succeeded")]
+    assert result.usage.provider == "runware"
+
+
+def test_hydrogen_never_switches_without_the_flag(gateway, monkeypatch):
+    monkeypatch.setenv("CANARY_RUNWARE_TEXT_FALLBACK_ENABLED", "false")
+    gateway["answers"][HYDROGEN] = httpx.Response(429)
+    with pytest.raises(AITransportError):
+        asyncio.run(client.generate_structured_object(
+            config=Config(), model=HYDROGEN, system_prompt="Return JSON.", user_content="u",
+            feature="extract.story_bible",
+        ))
+    assert set(gateway["sent"]) == {HYDROGEN}

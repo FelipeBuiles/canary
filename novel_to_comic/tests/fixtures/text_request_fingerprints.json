@@ -66,5 +66,9 @@
   "runware-gemini-4-argon:True:False": "7fa9b7726854c5c67691c783887c5f5f730d28ab50248a0873d9b68763fe38bb",
   "runware-gemini-4-argon:True:True": "162812d5f37c2d59bb6d01a2fb5feb5610827314a06f9cfa36f8d9b4654e99a9",
   "runware-gpt-6.1-terra:False:False": "0ab5bb25e08e507ae5ef952f162085ad2e838f692b508bc2de32d3606155e9d4",
-  "runware-gpt-6.1-terra:True:False": "a599364f1f4887e034bfb1d21ffc000ec3958a0ee3971003bd0ae121763ba606"
+  "runware-gpt-6.1-terra:True:False": "a599364f1f4887e034bfb1d21ffc000ec3958a0ee3971003bd0ae121763ba606",
+  "runware-gemini-4-hydrogen:False:False": "600067b52af8ca691b6960cfab8744c57f8b370e62846d2b9bf443d8fba2b3b4",
+  "runware-gemini-4-hydrogen:False:True": "b70379dfe22447c4e30b7c831b5717a5affd103b1f77876cca093b133a08e7e0",
+  "runware-gemini-4-hydrogen:True:False": "218f39e2bcc15ba7e25dd4c314ebb732651262b540b97a37e559ecbab1528071",
+  "runware-gemini-4-hydrogen:True:True": "a185caa0df752666f4cf47aa3aa4831ebe969b4d6e63a3a64127e06985a59f9b"
 }

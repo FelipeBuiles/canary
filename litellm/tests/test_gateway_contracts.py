@@ -170,7 +170,7 @@ def test_real_gateway_and_supported_custom_handlers_are_loaded():
         "image-minimax-h3-runware", "image-minimax-h3-highspeed-runware",
         "image-nano-banana-2.1", "gemini-3.8-flash", "gemini-4-carbon", "gemini-4-hydrogen", "gemini-4-neon",
         "bedrock-claude-opus-5-5", "bedrock-claude-sonnet-5-5", "bedrock-claude-haiku-5-5",
-        "ocr-textract", "runware-gemini-4-argon", "runware-deepseek-v4.1-flash-1017", "runware-gpt-6.1-terra",
+        "ocr-textract", "runware-gemini-4-argon", "runware-gemini-4-hydrogen", "runware-deepseek-v4.1-flash-1017", "runware-gpt-6.1-terra",
     }
     assert config["litellm_settings"]["custom_provider_map"] == [{
         "provider": "vertex-multimodal",

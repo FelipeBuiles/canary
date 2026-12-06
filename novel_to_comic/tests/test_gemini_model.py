@@ -89,7 +89,7 @@ def test_argon_provisional_pricing_registration(model):
 
 
 @pytest.mark.parametrize("alias", ["gemini-4-hydrogen", "gemini-4-neon"])
-def test_gemini_4_routes_take_carbon_settings_and_tuning_without_its_fallback(alias):
+def test_gemini_4_routes_take_carbon_settings_and_tuning_and_their_own_fallback(alias):
     from novel_to_comic.gemini_tuning import tuned_request
     from novel_to_comic.model_catalog import default_selections
     from novel_to_comic.text_models import is_gemini_model, tuning_model
@@ -109,8 +109,8 @@ def test_gemini_4_routes_take_carbon_settings_and_tuning_without_its_fallback(al
     wire, carbon = text_wire(alias), text_wire("gemini-4-carbon")
     differing = {name for name in wire.__dataclass_fields__ if getattr(wire, name) != getattr(carbon, name)}
     assert differing == {"id", "label", "tuning", "rate_limit_fallback"}
-    # The approved Runware 429 switch covers Carbon only.
-    assert wire.rate_limit_fallback == ""
+    # Approved Runware 429 switches: Carbon to Argon, Hydrogen to itself; Neon has none.
+    assert wire.rate_limit_fallback == {"gemini-4-hydrogen": "runware-gemini-4-hydrogen"}.get(alias, "")
     assert tuning_model(wire.id) == carbon.id and is_gemini_model(wire.id)
     request = {"feature": "plan.map", "user_content": "Story.", "system_prompt": "Plan.",
                "json_schema": {"type": "object", "properties": {"ok": {"type": "boolean"}}}}

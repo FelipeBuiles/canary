@@ -22,6 +22,7 @@ _MODELS = frozenset({
     "mimo-v2.6-pro",
     "deepseek-v4.1-flash",
     "runware-gemini-4-argon",
+    "runware-gemini-4-hydrogen",
     "runware-deepseek-v4.1-flash-1017",
     "runware-gpt-6.1-terra",
     "image-sunburst",

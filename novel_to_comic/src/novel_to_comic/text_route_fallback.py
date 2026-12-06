@@ -1,8 +1,9 @@
-"""Vertex-first Carbon text calls with Runware Argon as the rate-limit route.
+"""Vertex-first Carbon and Hydrogen text calls with a Runware rate-limit route.
 
 A text model may name a ``rate_limit_fallback`` route sharing its tuning and
-controls (``TextModel``). Runware does not offer Gemini 4 Carbon, so Carbon's
-fallback is Runware's Gemini 4 Argon (operator-approved 2026-11-10). While
+controls (``TextModel``). Carbon's fallback is Runware's Gemini 4 Argon
+(operator-approved 2026-11-10, when Runware lacked Carbon); Hydrogen's is
+Gemini 4 Hydrogen on Runware (operator-approved 2026-12-06). While
 ``CANARY_RUNWARE_TEXT_FALLBACK_ENABLED`` is set, a call
 to it switches to that route only after the gateway answers 429: Vertex
 rejects a rate-limited request before generation, so nothing ran and nothing

@@ -21,6 +21,7 @@ aliases:
   deepseek-v4.1-flash: together_ai/deepseek-ai/DeepSeek-V4.1-Flash
   mimo-v2.6-pro: openrouter/xiaomi/mimo-v2.6-pro
   runware-gemini-4-argon: runware-text/google-gemini-4-argon
+  runware-gemini-4-hydrogen: runware-text/google-gemini-4-hydrogen
   runware-deepseek-v4.1-flash-1017: runware-text/deepseek-v4-1-flash-1017
   runware-gpt-6.1-terra: runware-text/openai-gpt-6-1-terra
   image-sunburst: openai/gpt-image-2.5/sunburst
@@ -177,6 +178,13 @@ model_overrides:
     mode: chat
     max_input_tokens: 1048576
     max_output_tokens: 32768
+  # Catalog rates 2026-12-06; Runware lists no output limit for Hydrogen.
+  runware-text/google-gemini-4-hydrogen:
+    input_cost_per_token: 1.5e-06
+    cache_read_input_token_cost: 7.5e-08
+    output_cost_per_token: 7.5e-06
+    mode: chat
+    max_input_tokens: 1048576
   runware-text/deepseek-v4-1-flash-1017:
     input_cost_per_token: 1.5e-07
     cache_read_input_token_cost: 1.0e-08

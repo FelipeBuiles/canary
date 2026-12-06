@@ -88,8 +88,13 @@ Pricing uses Google's
 [launch rates](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/):
 $1.50/M input, $7.50/M output and $0.075/M cached input, flat across the
 context window. The Vertex pricing page had no Hydrogen entry when checked.
-The approved Runware 429 fallback covers Carbon only, so a rate-limited
-Hydrogen call fails as other Vertex calls do.
+A rate-limited Hydrogen call moves once to `runware-gemini-4-hydrogen`, the same
+model on Runware's quota (approved 2026-12-06; see
+[stage contracts](stage-contracts.md)). Runware's catalog rates equal the launch
+rates above. Probed on Runware on December 6, 2026, one call each with no
+retries: JSON mode and `json_schema` with `reasoning_effort: low`, and one
+synthetic image read (exact text and shape colour). Runware reports thinking as
+`reasoning_tokens` outside `completion_tokens` and lists no output limit.
 
 ## Gemini 4 Neon (optional text route)
 
