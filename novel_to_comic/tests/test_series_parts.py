@@ -218,3 +218,15 @@ def test_characters_added_only_to_a_removed_part_block_the_removal() -> None:
     assert removal_conflicts(bible, delta) == ["Added Later"]
     removed = remove_delta(bible, delta.model_copy(update={"scene_ids": ()}))
     assert [scene.id for scene in removed.scenes] == ["scene_001", "p0002s0001_scene_001"]
+
+
+@pytest.mark.parametrize("newline", ["\r\n", "\r"])
+def test_part_text_keeps_its_exact_line_endings(tmp_path, newline):
+    """Windows line endings once made every Extract fail the source-hash check."""
+    text = f"Chapter 1{newline}{BODY}{newline}Chapter 2{newline}{BODY}"
+    initialize_series(tmp_path, project_name="Book", novel_path=tmp_path / "n.txt", text=text)
+    appended = append_parts(tmp_path, [("Part 2", f"More{newline}{BODY}")])
+
+    target = TargetArtifacts(tmp_path)
+    assert target.read_part_text("part_0001") == text
+    assert target.read_part_text(appended[0].id) == f"More{newline}{BODY}"

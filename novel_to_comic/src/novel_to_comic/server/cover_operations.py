@@ -256,7 +256,6 @@ async def _generate_project_cover(
             request=request,
             output_path=output_path,
             feature="project.cover",
-            kind="project_cover",
         )
     result = submission.result
     if result is None:

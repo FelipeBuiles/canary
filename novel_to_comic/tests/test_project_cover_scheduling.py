@@ -139,3 +139,27 @@ def test_cover_queues_after_draw_initializes(tmp_path, monkeypatch):
     monkeypatch.setattr(cover_operations, "enqueue_project_cover", async_cover)
     asyncio.run(pipeline_operations._run_stage_with_credits("draw", Config(), tmp_path, state, asyncio.Queue(), "account", "book", request=SimpleNamespace(app=app_at(tmp_path))))
     assert order == ["draw", "cover"]
+
+
+def test_cover_generation_calls_submission_with_its_signature(tmp_path, monkeypatch):
+    """A keyword the submission does not accept crashed every cover with TypeError."""
+    from unittest.mock import create_autospec
+
+    from novel_to_comic import artifacts, asset_generation
+    from tests.test_cast_roster import bible
+
+    source = bible()
+    bible_path = artifacts.story_bible_path(tmp_path)
+    bible_path.parent.mkdir(parents=True, exist_ok=True)
+    bible_path.write_text(source.model_dump_json())
+    for char in cover_operations._cover_characters(source, tmp_path):
+        reference = artifacts.character_ref_sheet_path(tmp_path, char.id)
+        reference.parent.mkdir(parents=True, exist_ok=True)
+        reference.write_bytes(b"reference")
+    submit = create_autospec(asset_generation.submit_non_panel_request)
+    submit.return_value = SimpleNamespace(result=SimpleNamespace(usage=None))
+    monkeypatch.setattr(cover_operations, "submit_non_panel_request", submit)
+
+    asyncio.run(cover_operations._generate_project_cover(Config(), tmp_path, "user", "project"))
+
+    submit.assert_awaited_once()
