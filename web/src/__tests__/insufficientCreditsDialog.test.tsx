@@ -43,6 +43,7 @@ describe("credit recovery consent", () => {
     const retry = vi.fn();
     const view = openDialog(retry);
     expect((screen.getByRole("button", { name: "Waiting for credits…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("alertdialog").textContent).toContain("This dialog blocks the page behind it. Close it to keep working.");
     balance = 100;
     act(() => view.refresh());
     expect(retry).not.toHaveBeenCalled();

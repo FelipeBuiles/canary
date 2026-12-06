@@ -144,6 +144,9 @@ function OpenInsufficientCreditsDialog() {
           <p className="mt-4 text-[0.92rem] leading-6 text-ink-fade">
             {t("Top up below, then choose Resume when you are ready. Nothing starts automatically. Unused held credits are released after the action finishes.")}
           </p>
+          <p className="mt-2 font-body text-sm font-semibold text-ink-black">
+            {t("This dialog blocks the page behind it. Close it to keep working.")}
+          </p>
 
           <div className="mt-4 grid grid-cols-3 gap-4 border-[2px] border-narrator-gold/35 bg-chip-gold/20 p-4">
             <div>
