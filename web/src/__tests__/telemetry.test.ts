@@ -23,7 +23,7 @@ describe("PostHog privacy boundary", () => {
     expect(result?.properties.$session_id).toBeTruthy();
     expect(JSON.stringify(result)).not.toContain("private");
   });
-  it.each(["$identify", "$exception", "$autocapture", "signup_submitted", "$snapshot"])(
+  it.each(["$identify", "$exception", "$autocapture", "signup_submitted", "signup_failed", "$snapshot"])(
     "keeps ingestion and diagnostic metadata on %s without admitting content", event => {
       vi.stubEnv("VITE_POSTHOG_PROJECT_TOKEN", "phc_offline_test");
       const result = scrubEvent({ uuid: "test", event, properties: {

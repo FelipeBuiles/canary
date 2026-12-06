@@ -8,6 +8,8 @@ const auth = vi.hoisted(() => ({ getAuthProviders: vi.fn(), signInWithPassword: 
   resetPasswordForEmail: vi.fn(), resets: [] as number[] }));
 vi.mock("../lib/supabase", () => ({ supabase: { auth }, getAuthProviders: auth.getAuthProviders }));
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => ({ session: null, loading: false }) }));
+const telemetry = vi.hoisted(() => ({ trackSignupFailed: vi.fn(), trackSignupSubmitted: vi.fn() }));
+vi.mock("../telemetry", () => ({ getAcquisition: () => ({ source: "direct" }), ...telemetry }));
 vi.mock("../lib/turnstile", () => ({ useTurnstileSiteKey: () => "site-key", turnstileSiteKey: async () => "site-key" }));
 vi.mock("../components/TurnstileWidget", () => ({
   TurnstileWidget: ({ onToken, resetSignal }: { onToken: (token: string | null) => void; resetSignal: number }) => {
@@ -28,6 +30,7 @@ beforeEach(() => {
   auth.resets.length = 0;
   auth.getAuthProviders.mockReset().mockResolvedValue({ google: false });
   auth.signInWithPassword.mockReset(); auth.signUp.mockReset(); auth.resetPasswordForEmail.mockReset();
+  telemetry.trackSignupFailed.mockReset(); telemetry.trackSignupSubmitted.mockReset();
 });
 
 describe("Auth forms with the bot check configured", () => {
@@ -53,6 +56,37 @@ describe("Auth forms with the bot check configured", () => {
     fireEvent.submit(screen.getByRole("form", { name: "Create account" }));
     await screen.findByText("Check author@example.com for the confirmation link.");
     expect(auth.signUp.mock.calls[1][0].options.captchaToken).toBe("token-1");
+    expect(telemetry.trackSignupFailed.mock.calls.map(([error]) => error.code ?? error.message))
+      .toEqual(["captcha_pending", "Email rate limit exceeded", "captcha_pending"]);
+  });
+
+  it("holds the submit button until a fresh token arrives", async () => {
+    auth.signUp.mockResolvedValue({ error: Object.assign(new Error("Email rate limit exceeded"), { code: "over_email_send_rate_limit", status: 429 }) });
+    setup("signup");
+    fireEvent.change(screen.getByLabelText("Studio Name"), { target: { value: "Inkwell" } });
+    expect(screen.getByRole("button", { name: "VERIFYING…" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Solve check" }));
+    expect(screen.getByRole("button", { name: "CREATE ACCOUNT" })).toHaveProperty("disabled", false);
+    fireEvent.submit(screen.getByRole("form", { name: "Create account" }));
+    await screen.findByText("Email rate limit exceeded");
+    expect(telemetry.trackSignupFailed).toHaveBeenCalledWith(expect.objectContaining({ code: "over_email_send_rate_limit", status: 429 }));
+    expect(screen.getByRole("button", { name: "VERIFYING…" })).toHaveProperty("disabled", true);
+  });
+
+  it("replaces the form with a confirmation state after signup", async () => {
+    auth.signUp.mockResolvedValue({ error: null });
+    setup("signup");
+    fireEvent.change(screen.getByLabelText("Studio Name"), { target: { value: "Inkwell" } });
+    fireEvent.click(screen.getByRole("button", { name: "Solve check" }));
+    fireEvent.submit(screen.getByRole("form", { name: "Create account" }));
+    expect((await screen.findByRole("status")).textContent).toBe("Check author@example.com for the confirmation link.");
+    expect(screen.queryByRole("form", { name: "Create account" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "CREATE ACCOUNT" })).toBeNull();
+    expect(telemetry.trackSignupSubmitted).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Change email or resend" }));
+    expect(screen.getByLabelText("Email")).toHaveProperty("value", "author@example.com");
+    expect(screen.getByRole("button", { name: "VERIFYING…" })).toHaveProperty("disabled", true);
   });
 
   it("passes the token to sign-in and password reset", async () => {
