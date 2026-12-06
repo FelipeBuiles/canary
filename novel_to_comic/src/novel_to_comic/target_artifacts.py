@@ -282,7 +282,8 @@ class TargetArtifacts:
         path = self.part_text_path(identifier)
         if not path.exists():
             raise ArtifactMissing("part_text", path)
-        text = path.read_text(encoding="utf-8")
+        # Bytes, not read_text: newline translation would alter \r\n text and fail its hash.
+        text = path.read_bytes().decode("utf-8")
         if text_sha256(text) != record.text_sha256:
             raise ValueError(f"source text for {identifier} changed outside Canary")
         return text
@@ -291,7 +292,7 @@ class TargetArtifacts:
         path = self.part_text_path(identifier)
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_name(f".{path.name}.tmp")
-        temporary.write_text(text, encoding="utf-8")
+        temporary.write_text(text, encoding="utf-8", newline="")
         os.replace(temporary, path)
 
     @property

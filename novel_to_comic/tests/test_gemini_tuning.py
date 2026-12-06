@@ -165,3 +165,5 @@ def test_runware_argon_sends_the_prompt_vertex_argon_would(feature):
                "json_schema": extraction_schema(), "json_mode": False}
     assert tuned_request("runware-gemini-4-argon", request) == tuned_request("gemini-4-carbon", request)
     assert gemini_tuning_enabled("runware-gemini-4-argon")
+    assert tuned_request("runware-gemini-4-hydrogen", request) == tuned_request("gemini-4-hydrogen", request)
+    assert gemini_tuning_enabled("runware-gemini-4-hydrogen")

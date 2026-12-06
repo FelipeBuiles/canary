@@ -65,7 +65,8 @@ class TextModel:
     tuning: str = ""
     # A route that takes a call Vertex rejects with 429 (``text_route_fallback``);
     # it must share this model's tuning and controls. Carbon's is Runware Argon,
-    # a different model approved 2026-11-10 because Runware does not offer Carbon.
+    # a different model approved 2026-11-10 because Runware then lacked Carbon;
+    # Hydrogen's is Runware Hydrogen, the same model (approved 2026-12-06).
     rate_limit_fallback: str = ""
 
 
@@ -99,9 +100,18 @@ TEXT_MODELS = (
     # Gemini 4 Hydrogen, the operator's default Gemini 4 route since 2026-11-12.
     # Verified in Vertex that day: plain generateContent with native Low
     # thinking, JSON mode and one image read. It takes Carbon's settings and
-    # prompt tuning; Medium/High levels are unprobed. No 429 fallback: the
-    # approved Runware switch covers Carbon only (AGENTS.md).
+    # prompt tuning; Medium/High levels are unprobed. A Vertex 429 moves the
+    # call to the same model on Runware (approved 2026-12-06, AGENTS.md).
     TextModel("gemini-4-hydrogen", "Gemini 4 Hydrogen", "Google Vertex AI", "vertex_ai",
+              temperature=False, streaming=False, effort="low",
+              native_vertex_thinking=True, schema_instructions=True,
+              thinking_headroom_tokens=16_384, estimated_thinking_tokens=4_096,
+              review_window_pages=48, review_window_source_chars=120_000,
+              tuning="gemini-4-carbon", rate_limit_fallback="runware-gemini-4-hydrogen"),
+    # Gemini 4 Neon, added 2026-11-19 to compare against Hydrogen. Only a
+    # Vertex countTokens call is verified; it takes Carbon's settings and
+    # prompt tuning as Hydrogen does, with no 429 fallback.
+    TextModel("gemini-4-neon", "Gemini 4 Neon", "Google Vertex AI", "vertex_ai",
               temperature=False, streaming=False, effort="low",
               native_vertex_thinking=True, schema_instructions=True,
               thinking_headroom_tokens=16_384, estimated_thinking_tokens=4_096,
@@ -145,6 +155,12 @@ TEXT_MODELS = (
               thinking_headroom_tokens=16_384, estimated_thinking_tokens=4_096,
               max_output_tokens=32_768, review_window_pages=48,
               review_window_source_chars=120_000, tuning="gemini-4-carbon"),
+    # Hydrogen's rate-limit route. Probed 2026-12-06: low reasoning, JSON mode,
+    # json_schema and one image read. Runware lists no output limit.
+    TextModel("runware-gemini-4-hydrogen", "Gemini 4 Hydrogen · Runware", "Runware", "runware",
+              temperature=False, streaming=False, effort="low", schema_instructions=True,
+              thinking_headroom_tokens=16_384, estimated_thinking_tokens=4_096,
+              review_window_pages=48, review_window_source_chars=120_000, tuning="gemini-4-carbon"),
     # JSON mode verified; native schema support unprobed, so schema instructions.
     TextModel("runware-deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash 1017 · Runware", "Runware", "runware",
               temperature=False, streaming=False, effort="low", schema_instructions=True,
@@ -165,7 +181,7 @@ _SHARED_CONTROLS = ("vision", "schema_instructions", "json_mode", "effort", "rev
 for _model in TEXT_MODELS:
     if _model.rate_limit_fallback:
         _fallback = TEXT_MODEL_BY_ID[_model.rate_limit_fallback]
-        if _fallback.tuning != _model.id or _fallback.rate_limit_fallback or any(
+        if (_fallback.tuning or _fallback.id) != (_model.tuning or _model.id) or _fallback.rate_limit_fallback or any(
             getattr(_fallback, name) != getattr(_model, name) for name in _SHARED_CONTROLS
         ):
             raise ValueError(f"{_fallback.id} cannot take {_model.id}'s rate-limited calls")
