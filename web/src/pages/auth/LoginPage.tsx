@@ -9,7 +9,7 @@ import { Button } from "../../components/ui/Button";
 import { BrandMark } from "../../components/BrandMark";
 import { cn } from "../../lib/cn";
 import { useI18n } from "../../i18n";
-import { getAcquisition, trackSignupSubmitted } from "../../telemetry";
+import { getAcquisition, trackSignupFailed, trackSignupSubmitted } from "../../telemetry";
 import { TurnstileWidget } from "../../components/TurnstileWidget";
 import { turnstileSiteKey, useTurnstileSiteKey } from "../../lib/turnstile";
 
@@ -49,12 +49,14 @@ export function LoginPage({ initialMode = "signin" }: LoginPageProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<Error | string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   // With a site key configured, Supabase Auth rejects email requests without a token.
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaReset, setCaptchaReset] = useState(0);
   const siteKey = useTurnstileSiteKey();
   const captcha = siteKey ? { captchaToken: captchaToken ?? undefined } : {};
+  const captchaPending = Boolean(siteKey) && !captchaToken;
 
   async function captchaMissing(): Promise<boolean> {
     // The key arrives from the server; wait for it so a fast submit is not sent without a token.
@@ -87,7 +89,10 @@ export function LoginPage({ initialMode = "signin" }: LoginPageProps) {
     if (submitting || loading) return;
     setError(null);
     setMessage(null);
-    if (await captchaMissing()) return;
+    if (await captchaMissing()) {
+      if (mode === "signup") trackSignupFailed({ code: "captcha_pending" });
+      return;
+    }
     setSubmitting(true);
     try {
       if (mode === "signup") {
@@ -102,7 +107,7 @@ export function LoginPage({ initialMode = "signin" }: LoginPageProps) {
         });
         if (error) throw error;
         trackSignupSubmitted();
-        setMessage(t("Check {email} for the confirmation link.", { email: email.trim() }));
+        setConfirmationEmail(email.trim());
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(), password, ...(siteKey ? { options: captcha } : {}),
@@ -111,6 +116,7 @@ export function LoginPage({ initialMode = "signin" }: LoginPageProps) {
         navigate(sampleDestination, { replace: true });
       }
     } catch (error) {
+      if (mode === "signup") trackSignupFailed(error);
       setError(error instanceof Error ? error : new Error(t("We couldn't complete that request. Please try again.")));
     } finally {
       spendCaptcha();
@@ -216,6 +222,7 @@ export function LoginPage({ initialMode = "signin" }: LoginPageProps) {
                       setMode(value);
                       setError(null);
                       setMessage(null);
+                      setConfirmationEmail(null);
                     }}
                     className={cn(
                       "min-h-12 px-2 font-meta text-xs font-bold uppercase tracking-[0.1em] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink-black disabled:opacity-60",
@@ -229,7 +236,18 @@ export function LoginPage({ initialMode = "signin" }: LoginPageProps) {
                 ))}
               </div>
 
-              <form aria-label={t(mode === "signup" ? "Create account" : "Sign in")} onSubmit={handleSubmit} className="space-y-5 px-5 py-7 sm:px-7 sm:py-8">
+              {confirmationEmail ? (
+                <div className="space-y-5 px-5 py-7 sm:px-7 sm:py-8">
+                  <h2 className="font-display text-2xl font-black tracking-tight">{t("Check your email")}</h2>
+                  <p role="status" className="bg-chip-gold px-3 py-2 font-body text-sm font-semibold text-ink-black">
+                    {t("Check {email} for the confirmation link.", { email: confirmationEmail })}
+                  </p>
+                  <p className="font-body text-sm leading-6 text-ink-muted">{t("No email? Look in your spam folder, or go back to correct the address or send the link again.")}</p>
+                  <Button type="button" variant="outline" size="md" fullWidth onClick={() => setConfirmationEmail(null)}>
+                    {t("Change email or resend")}
+                  </Button>
+                </div>
+              ) : <form aria-label={t(mode === "signup" ? "Create account" : "Sign in")} onSubmit={handleSubmit} className="space-y-5 px-5 py-7 sm:px-7 sm:py-8">
                 <div>
                   <h2 className="font-display text-2xl font-black tracking-tight">{t(mode === "signup" ? "Create your studio" : "Welcome back")}</h2>
                   <p className="mt-2 font-body text-sm leading-6 text-ink-muted">{t(mode === "signup" ? "Give your stories a place to take shape." : "Sign in to pick up where you left off.")}</p>
@@ -292,8 +310,8 @@ export function LoginPage({ initialMode = "signin" }: LoginPageProps) {
                   </p>
                 )}
 
-                <Button type="submit" size="md" fullWidth disabled={submitting || loading} className="mt-2">
-                  {t(submitting ? "WORKING…" : mode === "signup" ? "CREATE ACCOUNT" : "SIGN IN")}
+                <Button type="submit" size="md" fullWidth disabled={submitting || loading || captchaPending} className="mt-2">
+                  {t(submitting ? "WORKING…" : captchaPending ? "VERIFYING…" : mode === "signup" ? "CREATE ACCOUNT" : "SIGN IN")}
                 </Button>
 
                 {mode === "signin" && (
@@ -320,7 +338,7 @@ export function LoginPage({ initialMode = "signin" }: LoginPageProps) {
                     .
                   </p>
                 )}
-              </form>
+              </form>}
             </div>
           </div>
         </section>
