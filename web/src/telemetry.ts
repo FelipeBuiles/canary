@@ -240,7 +240,7 @@ export function maskReplayAttribute(name: string, value: string): string {
 export function scrubEvent(event: CaptureResult | null): CaptureResult | null {
   if (!event) return null;
   try {
-    if (!["$exception", "$identify", "$create_alias", "$pageview", "signup_submitted", "$autocapture", "$rageclick",
+    if (!["$exception", "$identify", "$create_alias", "$pageview", "signup_submitted", "signup_failed", "$autocapture", "$rageclick",
       "$snapshot", "$web_vitals", "api_request_completed"].includes(event.event)) return null;
     const source = event.properties ?? {};
     const properties: Record<string, unknown> = {
@@ -281,7 +281,7 @@ export function scrubEvent(event: CaptureResult | null): CaptureResult | null {
     if (source.outcome === "succeeded" || source.outcome === "failed") properties.outcome = source.outcome;
     if (event.event === "$snapshot") {
       const frames = scrubSnapshotData(source.$snapshot_data);
-      if (!frames || typeof properties.$session_id !== "string" || typeof properties.$window_id !== "string") return null;
+      if (!frames?.length || typeof properties.$session_id !== "string" || typeof properties.$window_id !== "string") return null;
       properties.$snapshot_data = frames;
       for (const key of ["$snapshot_bytes", "$snapshot_source", "$lib", "$lib_version"]) {
         if (typeof source[key] === "number" || (typeof source[key] === "string" && tokenPattern.test(source[key]))) {
@@ -478,6 +478,14 @@ export function trackSignupSubmitted(): void {
   if (campaign) properties.acquisition_campaign = campaign;
   if (referring_domain) properties.referring_domain = referring_domain;
   void initTelemetry().then(() => client?.capture("signup_submitted", properties));
+}
+
+/** Records why an email signup did not complete: the error code and HTTP status only, never the message. */
+export function trackSignupFailed(error: unknown): void {
+  const value = error as { code?: unknown; status?: unknown } | null;
+  const properties: Record<string, string | number> = { error_code: typeof value?.code === "string" ? value.code : "unknown" };
+  if (typeof value?.status === "number") properties.http_status = value.status;
+  void initTelemetry().then(() => client?.capture("signup_failed", properties));
 }
 
 export function captureUiError(error: unknown): void {

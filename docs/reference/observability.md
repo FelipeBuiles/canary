@@ -316,6 +316,11 @@ Data added for these views:
   external referring domain, or `direct`) is captured on landing, sent as
   anonymous `signup_submitted`, and saved in Supabase user metadata as
   `acquisition`, so it survives the email-confirmation hop.
+- **`signup_failed`.** An email signup that Supabase rejects, or a submit
+  that arrives before a fresh bot-check token, sends anonymous
+  `signup_failed` with `error_code` (the Supabase auth code,
+  `captcha_pending`, or `unknown`) and `http_status` when known. The error
+  message is never sent.
 - **`account_created`.** On each app load the browser calls
   `POST /api/events/account`. The server records one outbox event per account,
   dated at the Supabase signup time, with a deterministic ID (repeat writes are
