@@ -9,6 +9,7 @@ import { Button } from "../ui/Button";
 import { GenerationDetailsModal } from "../ui/GenerationDetailsModal";
 import { LazyImage } from "../ui/LazyImage";
 import { ErrorNotice } from "../composites/ErrorNotice";
+import { captureUiError } from "../../telemetry";
 
 const ICON_BUTTON = "flex size-9 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-surface-container hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-red disabled:opacity-40";
 const LABEL = "font-meta text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-soft";
@@ -65,11 +66,14 @@ export function ProofInspector({
   const [renaming, setRenaming] = useState(false);
   const [draftName, setDraftName] = useState(name);
   const [error, setError] = useState<Error | string | null>(null);
+  const [selectionError, setSelectionError] = useState<Error | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const { data: meta, isLoading: metaLoading } = useImageGenerationMeta(
     projectName, `samples/style_${suggestion.index}.png`, detailsOpen, 0,
   );
   const isActive = suggestion.is_active;
+  // The room refetches the proofs after a selection; show the choice before that lands.
+  const chosen = isActive || setActive.isSuccess;
   const canSelect = suggestion.has_sample && !isActive && !isGenerating && !selectionDisabled && !setActive.isPending;
 
   const updatePresentation = (changes: { display_label?: string; hidden?: boolean }, onSuccess?: () => void) => {
@@ -83,8 +87,14 @@ export function ProofInspector({
   };
   const select = () => {
     if (!canSelect) return;
-    setError(null);
-    setActive.mutate({ project: projectName, id: suggestion.id }, { onSuccess: () => undefined, onError: (failure) => setError(failure) });
+    setSelectionError(null);
+    setActive.mutate({ project: projectName, id: suggestion.id }, {
+      onError: (failure) => {
+        setSelectionError(failure);
+        // A failure before the request leaves no API telemetry behind.
+        if (!(failure as { diagnostics?: unknown }).diagnostics) captureUiError(failure);
+      },
+    });
   };
 
   const specs = [
@@ -214,14 +224,23 @@ export function ProofInspector({
       </div>
 
       <div className="shrink-0 border-t border-ink-black/10 bg-pulp-paper px-5 py-4">
-        {isActive ? (
-          <div role="status" className="flex h-11 items-center justify-center gap-2 border-[2px] border-ink-black bg-narrator-gold font-meta text-sm font-bold">
-            <Check size={16} aria-hidden="true" />{t("Your style")}
+        {chosen ? (
+          <div role="status">
+            <div className="flex h-11 items-center justify-center gap-2 border-[2px] border-ink-black bg-narrator-gold font-meta text-sm font-bold">
+              <Check size={16} aria-hidden="true" />{t("Your style")}
+            </div>
+            {setActive.isSuccess && (
+              <p className="mt-2 font-body text-xs leading-[1.05rem] text-ink-soft">{t("Next, continue to Cast to draw your characters and places in this style.")}</p>
+            )}
           </div>
         ) : (
-          <Button fullWidth size="md" className="h-11" disabled={!canSelect} onClick={select} aria-busy={setActive.isPending}>
-            {setActive.isPending ? t("Selecting…") : t("Use this style")}
-          </Button>
+          <>
+            {/* Selection errors stay beside the button, never below the scrolled details. */}
+            {selectionError && <ErrorNotice error={selectionError} operation="save" />}
+            <Button fullWidth size="md" className="h-11" disabled={!canSelect} onClick={select} aria-busy={setActive.isPending}>
+              {setActive.isPending ? t("Selecting…") : t("Use this style")}
+            </Button>
+          </>
         )}
       </div>
 

@@ -7,13 +7,15 @@ import { ProofStage } from "../components/style/ProofStage";
 import type { StyleSuggestion } from "../api/styles";
 import { I18nProvider } from "../i18n";
 
-const mutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }));
+const mutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false }));
+const captureUiError = vi.hoisted(() => vi.fn());
 const presentation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }));
 vi.mock("../api/queries", () => ({
   useSetActiveStyle: () => mutation,
   useUpdateStylePresentation: () => presentation,
   useImageGenerationMeta: () => ({ data: undefined, isLoading: false }),
 }));
+vi.mock("../telemetry", () => ({ captureUiError }));
 
 const suggestion: StyleSuggestion = {
   id: "ink", index: 0, label: "Midnight ink", origin: "generated",
@@ -39,7 +41,10 @@ function inspector(input = props()) {
   return <I18nProvider><ProofInspector {...input} /></I18nProvider>;
 }
 
-beforeEach(() => { mutation.mutate.mockReset(); mutation.isPending = false; });
+beforeEach(() => {
+  mutation.mutate.mockReset(); mutation.isPending = false; mutation.isSuccess = false;
+  captureUiError.mockReset();
+});
 
 describe("ProofInspector", () => {
   it("names adopted Cold Open proofs and highlights the author's pick without selecting it", () => {
@@ -94,6 +99,26 @@ describe("ProofInspector", () => {
     act(() => mutation.mutate.mock.calls[0][1].onError(new Error("Selection could not be saved")));
     expect(screen.getByRole("alert").textContent).toContain("Your changes could not be saved.");
     expect(screen.getByRole("button", { name: "Use this style" })).toBeTruthy();
+  });
+
+  it("keeps a selection failure in the footer beside the button and reports failures that sent no request", async () => {
+    render(inspector());
+    const button = screen.getByRole("button", { name: "Use this style" });
+    await userEvent.click(button);
+    act(() => mutation.mutate.mock.calls[0][1].onError(new Error("Session unavailable")));
+    expect(button.parentElement?.contains(screen.getByRole("alert"))).toBe(true);
+    expect(captureUiError).toHaveBeenCalledOnce();
+    await userEvent.click(button);
+    act(() => mutation.mutate.mock.calls[1][1].onError(Object.assign(new Error("Conflict"), { diagnostics: { http_status: 409 } })));
+    expect(captureUiError).toHaveBeenCalledOnce();
+  });
+
+  it("confirms a selection before the proofs refetch and names the next step", () => {
+    mutation.isSuccess = true;
+    render(inspector());
+    expect(screen.getByRole("status").textContent).toContain("Your style");
+    expect(screen.getByText(/continue to Cast/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Use this style" })).toBeNull();
   });
 
   it("blocks adding to a full comparison but permits removing an included proof", async () => {
