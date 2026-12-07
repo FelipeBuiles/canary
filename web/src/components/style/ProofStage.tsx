@@ -74,6 +74,12 @@ export function ProofStage({
               <p className={`font-meta text-sm font-semibold ${failed && !suggestion.has_sample ? "text-narrator-gold" : "text-on-chrome-muted"}`}>
                 {suggestion.has_sample ? t("Proof image unavailable") : t(failed ? "This proof didn't finish" : "Not drawn yet")}
               </p>
+              {suggestion.has_sample && !isGenerating && (
+                <button type="button" onClick={image.reload}
+                  className="inline-flex h-9 items-center gap-2 border border-pulp-paper/30 px-3 font-meta text-[0.8125rem] font-medium text-pulp-paper hover:bg-pulp-paper/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-narrator-gold">
+                  <RotateCcw size={14} aria-hidden="true" />{t("Reload image")}
+                </button>
+              )}
               {!suggestion.has_sample && !isGenerating && (
                 <button type="button" disabled={retryDisabled} onClick={onRetry}
                   className="inline-flex h-9 items-center gap-2 border border-pulp-paper/30 px-3 font-meta text-[0.8125rem] font-medium text-pulp-paper hover:bg-pulp-paper/10 disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-narrator-gold">

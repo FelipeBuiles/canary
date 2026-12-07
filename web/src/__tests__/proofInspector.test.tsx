@@ -183,6 +183,20 @@ describe("ProofStage", () => {
     expect(input.onRetry).not.toHaveBeenCalled();
   });
 
+  it("reloads a saved proof whose image failed to load, without drawing it again", async () => {
+    const input = stageProps();
+    render(stage(input));
+    await act(async () => { await new Promise((resolve) => window.setTimeout(resolve, 0)); });
+    const failedSource = screen.getByRole("img", { name: suggestion.label }).getAttribute("src");
+    fireEvent.error(screen.getByRole("img", { name: suggestion.label }));
+    expect(screen.getByText("Proof image unavailable")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try this proof again" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Reload image" }));
+    await waitFor(() => expect(screen.getByRole("img", { name: suggestion.label }).getAttribute("src")).not.toBe(failedSource));
+    expect(screen.queryByText("Proof image unavailable")).toBeNull();
+    expect(input.onRetry).not.toHaveBeenCalled();
+  });
+
   it("distinguishes an unrequested proof from a failed one and offers the retry in place", async () => {
     const input = stageProps({ suggestion: { ...suggestion, has_sample: false, generation_status: "not_requested" } });
     const view = render(stage(input));

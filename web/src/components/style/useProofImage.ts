@@ -38,5 +38,7 @@ export function useProofImage(projectName: string, suggestion: StyleSuggestion, 
     failed,
     arrival,
     onError: () => setLoad((current) => current.url === src ? { ...current, failed: true } : current),
+    // A fresh token is a new source, which clears the failure; nothing is redrawn.
+    reload: refreshImage,
   };
 }
